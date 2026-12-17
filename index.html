@@ -1,0 +1,419 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SABA PARLAY ANALYZER</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090b10;color:#eee;
+ font-family:Arial,sans-serif;padding:22px
+}
+.container{max-width:1250px;margin:auto}
+header{
+ padding:25px;background:linear-gradient(120deg,#171a20,#29200e);
+ border:1px solid #8c6c2d;border-radius:14px;margin-bottom:20px
+}
+h1{margin:0;color:#e9c36b;font-size:25px;letter-spacing:1px}
+.sub{color:#aaa;margin-top:8px;font-size:13px}
+.panel{
+ background:#14171e;border:1px solid #30343d;
+ border-radius:12px;padding:18px;margin-bottom:18px
+}
+h2{font-size:16px;color:#e8c36b;margin:0 0 14px}
+textarea{
+ width:100%;height:210px;resize:vertical;
+ background:#090c12;color:#eee;border:1px solid #414652;
+ border-radius:8px;padding:13px;font-size:12px;
+ font-family:monospace;outline:none
+}
+textarea:focus{border-color:#d4aa52}
+button{
+ border:0;border-radius:7px;padding:11px 17px;
+ font-weight:bold;cursor:pointer;margin:8px 5px 0 0
+}
+.primary{background:#d4aa52;color:#17120a}
+.secondary{background:#303641;color:white}
+.danger{background:#702e32;color:white}
+select{
+ background:#090c12;color:#eee;padding:9px;
+ border:1px solid #555;border-radius:6px
+}
+.stats{
+ display:grid;grid-template-columns:repeat(4,1fr);
+ gap:12px;margin-bottom:18px
+}
+.stat{
+ background:#151922;border:1px solid #333a46;
+ border-radius:10px;padding:17px
+}
+.stat small{color:#999;font-size:11px}
+.stat strong{
+ display:block;font-size:23px;color:#e8c36b;
+ margin-top:9px;overflow-wrap:anywhere
+}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:850px}
+th{
+ background:#292317;color:#e8c36b;
+ padding:12px 10px;text-align:left;font-size:11px
+}
+td{
+ padding:12px 10px;border-bottom:1px solid #30343b;
+ font-size:12px
+}
+.team{font-weight:bold;color:white}
+.muted{color:#999;font-size:11px;margin-top:5px}
+.pill{
+ padding:5px 8px;border-radius:5px;
+ font-size:10px;font-weight:bold;display:inline-block
+}
+.win{background:#123e2b;color:#65e6a0}
+.lose{background:#502126;color:#ff8585}
+.live{background:#423512;color:#f7d46d}
+.push{background:#343b46;color:#ccc}
+.pending{background:#273b50;color:#91caff}
+.summary{
+ padding:16px;border:1px solid #65502b;
+ border-radius:9px;background:#1b1914;margin-top:15px
+}
+.summary strong{color:#e8c36b}
+.note{font-size:11px;color:#999;line-height:1.6}
+.empty{text-align:center;color:#888;padding:30px}
+@media(max-width:700px){
+ body{padding:10px}
+ .stats{grid-template-columns:repeat(2,1fr)}
+ h1{font-size:20px}
+ .stat strong{font-size:19px}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+ <h1>⚜ SABA PARLAY ANALYZER</h1>
+ <div class="sub">PREMIUM BILL ANALYSIS SYSTEM • SABA SPORTS</div>
+</header>
+
+<div class="panel">
+ <h2>01 / INPUT DATA BILL SABA</h2>
+ <textarea id="raw" placeholder="Tempel tabel bill SABA di sini..."></textarea>
+ <br>
+ <button class="primary" onclick="analyze()">ANALISIS BILL</button>
+ <button class="secondary" onclick="demo()">ISI DATA CONTOH</button>
+ <button class="secondary" onclick="clearAll()">RESET</button>
+ <p class="note">
+ Mendukung tabel Markdown, data TSV hasil copy spreadsheet,
+ dan teks dengan pemisah kolom.
+ </p>
+</div>
+
+<div class="panel">
+ <h2>02 / PENGATURAN HANDICAP</h2>
+ <label class="note">Interpretasi point:</label>
+ <br><br>
+ <select id="handicap">
+  <option value="minus">Point dikurangi dari skor tim pilihan (-point)</option>
+  <option value="plus">Point ditambahkan ke skor tim pilihan (+point)</option>
+ </select>
+ <p class="note">
+ Pastikan interpretasi point sesuai format handicap SABA.
+ Jika data SABA menggunakan garis handicap bertanda negatif,
+ gunakan pengaturan yang sesuai sebelum membaca hasil.
+ </p>
+ <label class="note">
+  <input type="checkbox" id="finalize">
+  Paksa hitung skor sebagai hasil FINAL meskipun isLive = 1
+ </label>
+</div>
+
+<div class="stats">
+ <div class="stat"><small>TOTAL MATCH</small><strong id="total">0</strong></div>
+ <div class="stat"><small>TOTAL ODDS</small><strong id="odds">0.00</strong></div>
+ <div class="stat"><small>WIN / LOSE</small><strong id="wl">0 / 0</strong></div>
+ <div class="stat"><small>STATUS BILL</small><strong id="bill">-</strong></div>
+</div>
+
+<div class="panel">
+ <h2>03 / HASIL ANALISIS PERTANDINGAN</h2>
+ <div class="tablewrap">
+ <table>
+  <thead>
+   <tr>
+    <th>NO</th>
+    <th>PERTANDINGAN</th>
+    <th>SKOR</th>
+    <th>PILIHAN</th>
+    <th>POINT</th>
+    <th>ODDS</th>
+    <th>HASIL</th>
+   </tr>
+  </thead>
+  <tbody id="results">
+   <tr><td colspan="7" class="empty">Belum ada data. Silakan tempel bill SABA.</td></tr>
+  </tbody>
+ </table>
+ </div>
+ <div class="summary" id="summary">
+  <strong>RINGKASAN BILL</strong>
+  <p class="note">Hasil analisis akan muncul di sini.</p>
+ </div>
+ <button class="primary" onclick="copyResult()">COPY HASIL ANALISIS</button>
+</div>
+
+<p class="note" style="text-align:center">
+ SABA PARLAY ANALYZER • LOCAL PROCESSING • NO DATABASE
+</p>
+</div>
+
+<script>
+const columns = [
+"odds","point","awayId","homeId","isLive","oddsId",
+"point2","betTeam","betType","matchId","awayName",
+"baStatus","homeName","leagueId","oddsType","awayScore",
+"betChoice","betRemark","excluding","homeScore","sportType",
+"leagueName","awayName_en","betTypeName","homeName_en",
+"kickOffTime","betChoice_en","leagueName_en","matchDateTime",
+"sportTypeName","betTypeName_en","sportTypeName_en"
+];
+
+let matches = [];
+let outputText = "";
+
+function cleanNumber(v){
+ if(v == null) return 0;
+ let n = Number(String(v).replace(/,/g,"").trim());
+ return Number.isFinite(n) ? n : 0;
+}
+
+function splitLine(line){
+ if(line.includes("|")){
+  return line.split("|").map(x=>x.trim());
+ }
+ return line.split("\t").map(x=>x.trim());
+}
+
+function parseData(raw){
+ let lines=raw.split(/\r?\n/).filter(x=>x.trim());
+ let data=[];
+
+ for(let line of lines){
+  if(line.trim().startsWith("|") &&
+     /^[-:\s|]+$/.test(line.trim())) continue;
+
+  let cells=splitLine(line);
+  if(cells.length<10) continue;
+
+  if(cells[0].toLowerCase()==="odds") continue;
+  if(cells.length>columns.length && cells[0]==="") cells.shift();
+
+  if(cells.length<10) continue;
+
+  let obj={};
+  columns.forEach((key,i)=>{
+   obj[key]=(cells[i]||"").trim();
+  });
+
+  if(!obj.awayName || !obj.homeName) continue;
+  if(!obj.betChoice || !obj.odds) continue;
+
+  data.push(obj);
+ }
+ return data;
+}
+
+function evaluate(m){
+ const away=cleanNumber(m.awayScore);
+ const home=cleanNumber(m.homeScore);
+ const point=cleanNumber(m.point);
+ const odds=cleanNumber(m.odds);
+
+ let choice=m.betChoice.trim().toLowerCase();
+ let isAway=choice===m.awayName.trim().toLowerCase() ||
+            choice===m.awayName_en.trim().toLowerCase() ||
+            m.betTeam.toLowerCase()==="a";
+ let isHome=choice===m.homeName.trim().toLowerCase() ||
+            choice===m.homeName_en.trim().toLowerCase() ||
+            m.betTeam.toLowerCase()==="h";
+
+ if(!isAway && !isHome){
+  return {status:"PILIHAN TIDAK DIKENALI",factor:null};
+ }
+
+ let selected=isAway?away:home;
+ let opponent=isAway?home:away;
+ let adjusted=selected-opponent;
+
+ const minus=document.getElementById("handicap").value==="minus";
+ adjusted += minus ? -point : point;
+
+ let type=Number(m.betType);
+ let result="BELUM DIDUKUNG";
+ let factor=null;
+
+ if(type===1){
+  if(adjusted>0){result="WIN";factor=odds}
+  else if(adjusted===0){result="PUSH";factor=1}
+  else {result="LOSE";factor=0}
+ }else if(type===2){
+  if(adjusted>0){result="OVER";factor=null}
+ }else{
+  result="PERLU CEK MANUAL";
+ }
+
+ if(Number(m.isLive)===1 &&
+    !document.getElementById("finalize").checked){
+  return {
+   status:"LIVE",
+   factor:null,
+   provisional:result,
+   score:away+" - "+home
+  };
+ }
+
+ return {status:result,factor,score:away+" - "+home};
+}
+
+function analyze(){
+ const raw=document.getElementById("raw").value;
+ matches=parseData(raw);
+
+ if(!matches.length){
+  alert("Data tidak ditemukan. Pastikan format tabel SABA benar.");
+  return;
+ }
+
+ render();
+}
+
+function render(){
+ let totalOdds=1, win=0, lose=0, live=0, push=0;
+ let unknown=0;
+ let rows=[];
+ let allFinal=true;
+ let combined=1;
+ let hasLoss=false;
+
+ matches.forEach((m,i)=>{
+  let r=evaluate(m);
+  let status=r.status;
+
+  if(status==="WIN"){
+   win++;totalOdds*=cleanNumber(m.odds);
+  }else if(status==="LOSE"){
+   lose++;hasLoss=true;totalOdds=0;
+  }else if(status==="PUSH"){
+   push++;
+  }else if(status==="LIVE"){
+   live++;allFinal=false;
+  }else{
+   unknown++;allFinal=false;
+  }
+
+  let team=m.betChoice;
+  let score=(m.awayScore||"0")+" - "+(m.homeScore||"0");
+  let badge=status==="WIN"?"win":
+   status==="LOSE"?"lose":
+   status==="LIVE"?"live":
+   status==="PUSH"?"push":"pending";
+
+  rows.push(`<tr>
+   <td>${i+1}</td>
+   <td><div class="team">${esc(m.awayName)} vs ${esc(m.homeName)}</div>
+   <div class="muted">${esc(m.leagueName)}</div></td>
+   <td>${esc(score)}</td>
+   <td>${esc(team)}<div class="muted">${esc(m.betTypeName)}</div></td>
+   <td>${esc(m.point)}</td>
+   <td>${esc(m.odds)}</td>
+   <td><span class="pill ${badge}">${esc(status)}</span>
+   ${r.provisional?`<div class="muted">Sementara: ${esc(r.provisional)}</div>`:""}</td>
+  </tr>`);
+
+  if(status==="WIN") combined*=cleanNumber(m.odds);
+  if(status==="PUSH") combined*=1;
+  if(status==="LOSE") combined=0;
+ });
+
+ document.getElementById("results").innerHTML=rows.join("");
+ document.getElementById("total").textContent=matches.length;
+
+ const oddsProduct=matches.reduce((p,m)=>p*cleanNumber(m.odds),1);
+ document.getElementById("odds").textContent=oddsProduct.toFixed(3);
+ document.getElementById("wl").textContent=win+" / "+lose;
+
+ let billStatus;
+ if(lose>0) billStatus="LOSE";
+ else if(live>0) billStatus="LIVE";
+ else if(unknown>0) billStatus="CEK";
+ else if(push>0) billStatus="PUSH";
+ else billStatus="WIN";
+
+ document.getElementById("bill").textContent=billStatus;
+
+ let effective=matches.filter(m=>evaluate(m).status!=="PUSH");
+ let finalOdds=effective.reduce((p,m)=>p*cleanNumber(m.odds),1);
+
+ outputText=
+ "SABA PARLAY ANALYSIS\n"+
+ "Total Match: "+matches.length+"\n"+
+ "Total Odds: "+oddsProduct.toFixed(3)+"\n"+
+ "WIN: "+win+"\nLOSE: "+lose+
+ "\nLIVE: "+live+"\nPUSH: "+push+
+ "\nStatus Bill: "+billStatus+"\n\n"+
+ matches.map((m,i)=>{
+  let r=evaluate(m);
+  return (i+1)+". "+m.awayName+" vs "+m.homeName+
+  " | "+m.awayScore+"-"+m.homeScore+
+  " | "+m.betChoice+" | "+m.point+
+  " | "+m.odds+" | "+r.status;
+ }).join("\n");
+
+ document.getElementById("summary").innerHTML=
+ `<strong>RINGKASAN BILL</strong>
+ <p>Total pertandingan: ${matches.length}</p>
+ <p>WIN: ${win} &nbsp; LOSE: ${lose} &nbsp; LIVE: ${live} &nbsp; PUSH: ${push}</p>
+ <p>Total perkalian odds mentah: <strong>${oddsProduct.toFixed(3)}</strong></p>
+ <p>Perkalian odds setelah PUSH: <strong>${finalOdds.toFixed(3)}</strong></p>
+ <p>Status keseluruhan: <strong>${billStatus}</strong></p>
+ <p class="note">Perkalian odds di atas merupakan perhitungan matematis. Status akhir hanya akurat jika seluruh pertandingan sudah final dan jenis taruhan serta handicap sudah teridentifikasi dengan benar.</p>`;
+}
+
+function esc(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",
+ '"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function copyResult(){
+ if(!outputText){alert("Belum ada hasil.");return;}
+ navigator.clipboard.writeText(outputText)
+ .then(()=>alert("Hasil analisis berhasil disalin."))
+ .catch(()=>alert("Gagal menyalin hasil."));
+}
+
+function clearAll(){
+ document.getElementById("raw").value="";
+ matches=[];
+ outputText="";
+ document.getElementById("results").innerHTML=
+ '<tr><td colspan="7" class="empty">Belum ada data.</td></tr>';
+ ["total","odds","wl","bill"].forEach((id,i)=>{
+  document.getElementById(id).textContent=["0","0.00","0 / 0","-"][i];
+ });
+ document.getElementById("summary").innerHTML=
+ '<strong>RINGKASAN BILL</strong><p class="note">Hasil analisis akan muncul di sini.</p>';
+}
+
+function demo(){
+ document.getElementById("raw").value=
+ `| odds | point | awayId | homeId | isLive | oddsId | point2 | betTeam | betType | matchId | awayName | baStatus | homeName | leagueId | oddsType | awayScore | betChoice | betRemark | excluding | homeScore | sportType | leagueName | awayName_en | betTypeName | homeName_en | kickOffTime | betChoice_en | leagueName_en | matchDateTime | sportTypeName | betTypeName_en | sportTypeName_en |
+| 1.88 | 0.50 | 157 | 34,656 | 0 | 1,123,176,232 | | a | 1 | 139,152,428 | Athletic Bilbao | | Granada CF | 39 | 3 | 3 | Athletic Bilbao | | | 0 | 1 | SPAIN CUP | Athletic Bilbao | Handicap | Granada CF | | Athletic Bilbao | SPAIN CUP | | Sepak Bola | Handicap | Soccer |`;
+ analyze();
+}
+</script>
+</body>
+</html>
